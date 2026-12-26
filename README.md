@@ -6,19 +6,35 @@ browser dashboard.
 
 ## Local run
 
+Run the backend and frontend in two separate terminals. Keep both terminals
+open while using ChurnIQ.
+
+If you do not already have a `.venv` folder, create it and install the project
+dependencies from the repository root:
+
 ```powershell
-.\venv\Scripts\Activate.ps1
-python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
+py -3.11 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-In a second terminal:
+### Terminal 1: backend
 
 ```powershell
-cd frontend
-python -m http.server 5500
+.\.venv\Scripts\python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
 ```
 
-Open `http://127.0.0.1:5500/upload.html`.
+### Terminal 2: frontend
+
+Run this from the repository root:
+
+```powershell
+.\.venv\Scripts\python.exe -m http.server 5500 --bind 127.0.0.1 --directory frontend
+```
+
+Open `http://127.0.0.1:5500/upload.html` to start a new analysis. The API
+health endpoint is `http://127.0.0.1:8000/health`. Stop each server with
+Ctrl+C in its terminal. Start both commands again after closing the terminals
+or restarting the computer.
 
 ## Deployment
 
@@ -45,7 +61,7 @@ artifacts.
 ## Verification
 
 ```powershell
-.\venv\Scripts\python.exe -m pytest -q
+.\.venv\Scripts\python.exe -m pytest -q
 Get-ChildItem frontend\js -Filter *.js | ForEach-Object { node --check $_.FullName }
 ```
 

@@ -133,13 +133,20 @@ def _run_training_job(job_id: str, df: pd.DataFrame, schema: dict, hash_dir: Pat
 def health():
     try:
         meta = get_metadata()
+        if not meta:
+            return {
+                "status":       "degraded",
+                "active_model": "none",
+                "auc_cv":       None,
+                "note":         "No active model metadata is available.",
+            }
         return {
             "status":       "ok",
             "active_model": meta.get("dataset_name", "unknown"),
             "auc_cv":       meta.get("auc_cv"),
         }
     except Exception as e:
-        return {"status": "ok", "active_model": "none", "note": str(e)}
+        return {"status": "degraded", "active_model": "none", "auc_cv": None, "note": str(e)}
 
 
 # ─── Model info ────────────────────────────────────────────────────────────────

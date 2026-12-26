@@ -1,0 +1,13 @@
+.model-name-kpi .kpi-value{font-size:22px;line-height:1.25;overflow-wrap:anywhere}
+.model-kpi-text{font-size:24px}
+.model-details-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;max-width:900px}
+.model-detail-card{min-width:0}
+.model-facts{display:grid;gap:11px}
+.model-fact{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding-bottom:10px;border-bottom:1px solid var(--border)}
+.model-fact:last-child{padding-bottom:0;border-bottom:0}
+.model-fact>span{color:var(--muted);font-size:12px}
+.model-fact>strong{text-align:right;font-size:13px;overflow-wrap:anywhere}
+.model-auc-track{height:9px;margin-top:18px;border-radius:99px;background:var(--surface2);overflow:hidden}
+.model-auc-track span{display:block;height:100%;border-radius:inherit;background:var(--accent)}
+.model-note{margin-top:14px;color:var(--muted);font-size:12px;line-height:1.55}
+.model-error{grid-column:1/-1}

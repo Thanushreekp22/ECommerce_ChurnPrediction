@@ -3,36 +3,56 @@
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title>ChurnIQ — Model</title>
-<link rel="stylesheet" href="css/common.css">
+<link rel="stylesheet" href="css/common.css"><link rel="stylesheet" href="css/model.css">
 </head>
 <body>
 <script src="config.js"></script><script src="js/api.js"></script><script src="js/common.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', async ()=>{
   basePage('model',`
-    <div class="page-head"><div><h1>Model Information</h1><p>Current model status and the latest analysis/training information.</p></div></div>
+    <div class="page-head"><div><h1>Model Information</h1><p>A quick view of the active model and its churn-risk performance.</p></div></div>
     <div class="kpi-grid" id="model-kpis"></div>
-    <div class="grid-2">
-      <section class="card"><div class="card-title">Active model</div><div id="model-details" class="muted">Loading...</div></section>
-      <section class="card"><div class="card-title">Latest training</div><div id="training-details" class="muted">Loading...</div></section>
-    </div>
+    <div class="model-details-grid" id="model-performance"></div>
   `);
-  const healthEl=document.getElementById('model-details');
-  const trainingEl=document.getElementById('training-details');
   try{
-    const h=await getHealth();
-    const state=await loadAnalytics();
-    const r=state?.trainingResult;
+    const [health, infoResponse]=await Promise.all([
+      getHealth(),
+      apiFetch('/model/info')
+    ]);
+    const info=await infoResponse.json();
+    const modelName=info.dataset_name||info.model_name||health.active_model||'Unknown model';
+    const rawAuc=info.auc_cv==null?health.auc_cv:info.auc_cv;
+    const aucValue=rawAuc==null||rawAuc===''?NaN:Number(rawAuc);
+    const aucPercent=Number.isFinite(aucValue)?Math.min(100,Math.max(0,aucValue*100)):null;
+    const formatCount=value=>{
+      if(value==null||value==='')return 'Not reported';
+      const number=Number(value);
+      return Number.isFinite(number)?number.toLocaleString():'Not reported';
+    };
+    const formatPercent=value=>value==null||value===''||!Number.isFinite(Number(value))?'Not reported':`${(Number(value)*100).toFixed(2)}%`;
+    const cvStd=info.auc_cv_std==null||info.auc_cv_std===''?NaN:Number(info.auc_cv_std);
+    const cvSpread=Number.isFinite(cvStd)?`±${(cvStd*100).toFixed(2)} percentage points`:'Not reported';
     document.getElementById('model-kpis').innerHTML=`
-      <div class="kpi-card kpi-info"><div class="kpi-label">Active Model</div><div class="kpi-value" style="font-size:22px">${escapeHtml(h.active_model||'—')}</div><div class="kpi-sub">currently active</div></div>
-      <div class="kpi-card kpi-good"><div class="kpi-label">CV AUC</div><div class="kpi-value">${escapeHtml(h.auc_cv||'—')}</div><div class="kpi-sub">model performance</div></div>
-      <div class="kpi-card"><div class="kpi-label">Features</div><div class="kpi-value">${escapeHtml(r?.n_features||'—')}</div><div class="kpi-sub">latest training</div></div>
-      <div class="kpi-card"><div class="kpi-label">Training Time</div><div class="kpi-value" style="font-size:24px">${escapeHtml(r?.duration_seconds||'—')}</div><div class="kpi-sub">seconds</div></div>`;
-    healthEl.innerHTML=`<p><strong>Active model:</strong> ${escapeHtml(h.active_model)}</p><p style="margin-top:9px"><strong>Cross-validation AUC:</strong> ${escapeHtml(h.auc_cv)}</p><p style="margin-top:9px"><strong>API:</strong> <span style="color:var(--green);font-weight:700">Online</span></p>`;
-    trainingEl.innerHTML=r?`<p><strong>Dataset hash:</strong> <span class="mono">${escapeHtml(r.dataset_hash)}</span></p><p style="margin-top:9px"><strong>Features:</strong> ${escapeHtml(r.n_features)}</p><p style="margin-top:9px"><strong>Duration:</strong> ${escapeHtml(r.duration_seconds)} seconds</p>`:`<p>No new training result is stored in this browser session.</p>`;
-  }catch(e){
-    document.getElementById('model-kpis').innerHTML='<div class="card empty" style="grid-column:1/-1">Could not reach the backend.</div>';
-    healthEl.textContent='API offline.';
+      <div class="kpi-card kpi-info model-name-kpi"><div class="kpi-label">Active model</div><div class="kpi-value">${escapeHtml(modelName)}</div><div class="kpi-sub">currently in use</div></div>
+      <div class="kpi-card kpi-good"><div class="kpi-label">Cross-validation AUC</div><div class="kpi-value">${aucPercent==null?'Not reported':aucPercent.toFixed(2)+'%'}</div><div class="kpi-sub">average across validation folds</div></div>
+      <div class="kpi-card"><div class="kpi-label">Algorithm</div><div class="kpi-value model-kpi-text">${escapeHtml(info.best_model||'Not reported')}</div><div class="kpi-sub">active model type</div></div>
+      <div class="kpi-card"><div class="kpi-label">Training rows</div><div class="kpi-value">${escapeHtml(formatCount(info.n_rows))}</div><div class="kpi-sub">rows used for this model</div></div>`;
+    document.getElementById('model-performance').innerHTML=`
+      <section class="card model-detail-card">
+        <div class="card-title">Model performance</div>
+        <div class="model-facts">
+          <div class="model-fact"><span>Cross-validation AUC</span><strong>${aucPercent==null?'Not reported':aucPercent.toFixed(2)+'%'}</strong></div>
+          <div class="model-fact"><span>CV variation</span><strong>${escapeHtml(cvSpread)}</strong></div>
+          <div class="model-fact"><span>Training AUC</span><strong>${escapeHtml(formatPercent(info.auc_train))}</strong></div>
+        </div>
+        ${aucPercent==null?'':`<div class="model-auc-track" role="img" aria-label="Cross-validation AUC ${aucPercent.toFixed(2)} percent"><span style="width:${aucPercent}%"></span></div>`}
+        <p class="model-note">Training AUC measures fit on the training data, not prediction accuracy. Cross-validation AUC is a better estimate of performance on unseen customers.</p>
+      </section>
+      </section>`;
+  }catch(error){
+    const message=escapeHtml(error instanceof Error?error.message:String(error));
+    document.getElementById('model-kpis').innerHTML=`<div class="card empty model-error">Could not load model information: ${message}</div>`;
+    document.getElementById('model-performance').innerHTML='<section class="card model-detail-card"><div class="card-title">Backend status</div><p class="model-note">Check that the backend is running, then refresh this page.</p></section>';
   }
 });
 </script>

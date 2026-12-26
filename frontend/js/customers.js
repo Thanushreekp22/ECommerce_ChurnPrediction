@@ -1,6 +1,5 @@
 ﻿let state=null,data=null,customers=[],filter='all',page=1;
 const PAGE_SIZE=20;
-let appliedStrategies={}; // applied strategies mirrored from the backend (key: customerId::strategyKey)
 
 function filteredCustomers(){
   const q=(document.getElementById('customer-search')?.value||'').toLowerCase();
@@ -20,10 +19,6 @@ function setCustomerFilter(value,btn){
   btn.classList.add('active');renderTable();
 }
 function probColor(p){return p>=.7?'var(--red)':p>=.4?'var(--amber)':'var(--green)'}
-function contactValue(customer, kind){
-  if(kind==='email')return customer.email||customer.Email||customer.email_address||customer.emailAddress||'';
-  return customer.phone||customer.Phone||customer.mobile||customer.Mobile||customer.phone_number||'';
-}
 
 function renderTable(){
   const schema=data.schema||{}, cols=(schema.feature_cols||[]).slice(0,6);
@@ -59,8 +54,7 @@ function generateRecs(c){
     return c.recommendations.slice(0, 3).map(r => ({
       priority: r.priority || 'Low',
       action: r.recommendation || r.action || 'Schedule a proactive customer-success check-in.',
-      driven_by: r.driven_by || null,
-      strategy_key: r.driven_by ? String(r.driven_by).toLowerCase().split('_')[0] : 'general'
+      driven_by: r.driven_by || null
     }));
   }
   const recs=[];
@@ -75,80 +69,7 @@ function generateRecs(c){
     else if(f.includes('address')||f.includes('device'))recs.push({priority:'Low',action:'Encourage multi-channel engagement through app notifications.'});
     else recs.push({priority:'Medium',action:`Monitor "${s.feature}" because it is a major churn driver for this customer.`});
   });
-  return (recs.length?recs:[{priority:'Medium',strategy_key:'general',action:'Schedule a proactive customer-success check-in.'},{priority:'Low',strategy_key:'general',action:'Enrol in a standard retention communication sequence.'}]).slice(0,3);
-}
-
-function recKey(customerId,rec){
-  return `${customerId}::${rec.strategy_key||'general'}`;
-}
-function wireApplyButtons(){
-  const body=document.getElementById('detail-body');if(!body)return;
-  const buttons=[...body.querySelectorAll('[data-apply-key]')];
-  const refreshMeta=()=>{
-    const meta=document.getElementById('applied-meta');if(!meta)return;
-    if(!buttons.length){meta.innerHTML='';return;}
-    const done=buttons.filter(b=>b.classList.contains('applied')).length;
-    meta.innerHTML=`<span class="mono">${done}/${buttons.length} applied</span> · <a href="javascript:void(0)" id="apply-all-link">apply all</a> · <a href="javascript:void(0)" id="clear-applied-link">reset</a>`;
-    const all=document.getElementById('apply-all-link');
-    if(all)all.onclick=async()=>{
-      try{
-        for(const b of buttons.filter(x=>!x.classList.contains('applied')))await applyToggle(b,true);
-        toast('All strategies marked as applied ✓');refreshMeta();
-      }catch(e){alert('Could not save: '+e.message);}
-    };
-    const clear=document.getElementById('clear-applied-link');
-    if(clear)clear.onclick=async()=>{
-      try{
-        for(const b of buttons.filter(x=>x.classList.contains('applied')))await applyToggle(b,false);
-        toast('Strategy states reset');refreshMeta();
-      }catch(e){alert('Could not save: '+e.message);}
-    };
-  };
-  const applyToggle=async(btn,applied)=>{
-    const cid=btn.dataset.cid, skey=btn.dataset.skey;
-    // Server-side persistence so the applied state reflects on every device/page.
-    await applyStrategyOnServer(skey,[cid],btn.dataset.action||null,applied);
-    const key=`${cid}::${skey}`;
-    if(applied)appliedStrategies[key]={appliedAt:new Date().toISOString()};else delete appliedStrategies[key];
-    btn.classList.toggle('applied',applied);
-    btn.textContent=applied?'✓ Applied':'Apply';
-    btn.setAttribute('aria-label',applied?'Mark strategy as not applied':'Mark strategy as applied');
-  };
-  buttons.forEach(btn=>{
-    btn.onclick=async()=>{
-      const nowApplied=!btn.classList.contains('applied');
-      try{
-        await applyToggle(btn,nowApplied);refreshMeta();
-        const notifyRow=btn.closest('.rec-card')?.querySelector('.notify-row');if(notifyRow)notifyRow.style.display=nowApplied?'':'none';
-        toast(nowApplied?'Retention strategy marked as applied ✓':'Strategy marked as not applied');
-      }catch(e){alert('Could not save the strategy state.\n\n'+e.message);}
-    };
-  });
-  // Outreach: email / WhatsApp the applied strategy to this customer
-  body.querySelectorAll('[data-notify-key]').forEach(nb=>{
-    nb.onclick=async()=>{
-      const cid=nb.dataset.notifyCid, skey=nb.dataset.notifySkey,
-            action=nb.dataset.notifyAction, channel=nb.dataset.notifyChannel;
-      nb.disabled=true; const orig=nb.textContent; nb.textContent='Sending…';
-      try{
-        const customer=customers.find(c=>String(c.customer_id)===String(cid))||{};
-        const res=await notifyStrategy(cid,skey,action,channel,contactValue(customer,'email'),contactValue(customer,'phone'));
-        const m=(res.messages||[])[0]||{};
-        if(res.wa_link){
-          toast('WhatsApp link ready — opening…');
-          setTimeout(()=>window.open(res.wa_link,'_blank'),300);
-        }else if(channel==='email'&&m.status==='delivered'){
-          toast('Email delivered to '+(m.to||cid));
-        }else if(channel==='email'&&m.status==='demo_logged'){
-          toast('Email saved to demo outbox; SMTP is not configured','warning');
-        }else{
-          toast(m.error||'This channel is unavailable for the customer','warning');
-        }
-      }catch(e){alert('Notification failed: '+e.message);}
-      nb.disabled=false; nb.textContent=orig;
-    };
-  });
-  refreshMeta();
+  return (recs.length?recs:[{priority:'Medium',action:'Schedule a proactive customer-success check-in.'},{priority:'Low',action:'Enrol in a standard retention communication sequence.'}]).slice(0,3);
 }
 
 function showDetail(id){
@@ -158,22 +79,11 @@ function showDetail(id){
   const shap=c.top_shap_features||[],max=Math.max(...shap.map(x=>Math.abs(x.shap_value)),.001);
   const shapHtml=shap.map(s=>`<div class="shap-row"><div class="shap-label" title="${escapeHtml(s.feature)}">${escapeHtml(s.feature)}</div><div class="shap-bar-wrap"><div class="shap-bar-fill" style="width:${Math.abs(s.shap_value)/max*100}%;background:${s.direction==='increases'?'var(--red)':'var(--green)'}"></div></div><div class="shap-val">${s.shap_value>0?'+':''}${Number(s.shap_value).toFixed(3)}</div></div>`).join('');
   const recs=generateRecs(c);
-  const recsHtml=recs.map(r=>{
-    const key=recKey(c.customer_id,r),applied=!!appliedStrategies[key];
-    const email=contactValue(c,'email'),phone=contactValue(c,'phone');
-    const emailLabel=email?'Email':'Email unavailable';
-    const whatsappLabel=phone?'WhatsApp':'WhatsApp unavailable';
-    return `<div class="rec-card">
+  const recsHtml=recs.map(r=>`
+    <div class="rec-card">
       <div class="rec-priority ${r.priority}">${r.priority}</div>
       <div style="flex:1;min-width:0"><div>${escapeHtml(r.action)}</div>${r.driven_by?`<div class="mono rec-driver">driven by ${escapeHtml(r.driven_by)}</div>`:''}</div>
-      <button class="apply-btn ${applied?'applied':''}" data-apply-key="${escapeHtml(key)}" data-cid="${escapeHtml(c.customer_id)}" data-skey="${escapeHtml(r.strategy_key||'general')}" data-action="${escapeHtml(r.action)}" aria-label="${applied?'Mark strategy as not applied':'Mark strategy as applied'}">${applied?'✓ Applied':'Apply'}</button>
-      <div class="notify-row" ${applied?'':'style="display:none"'}>
-        <button class="btn btn-mini" ${email?'':'disabled'} data-notify-key="${escapeHtml(key)}" data-notify-cid="${escapeHtml(c.customer_id)}" data-notify-skey="${escapeHtml(r.strategy_key||'general')}" data-notify-action="${escapeHtml(r.action)}" data-notify-channel="email" title="${email?'Email this retention strategy to '+escapeHtml(email):'No email address is available'}">&#9993; ${emailLabel}</button>
-        <button class="btn btn-mini" ${phone?'':'disabled'} data-notify-key="${escapeHtml(key)}" data-notify-cid="${escapeHtml(c.customer_id)}" data-notify-skey="${escapeHtml(r.strategy_key||'general')}" data-notify-action="${escapeHtml(r.action)}" data-notify-channel="whatsapp" title="${phone?'Open WhatsApp with the strategy pre-filled':'No phone number is available'}">WhatsApp${phone?'':' unavailable'}</button>
-      </div>
-    </div>`;
-  }).join('');
-  const appliedCount=recs.filter(r=>appliedStrategies[recKey(c.customer_id,r)]).length;
+    </div>`).join('');
   document.getElementById('detail-title').textContent=`Customer ${c.customer_id}`;
   document.getElementById('detail-body').innerHTML=`
     <div class="banner" style="margin-bottom:18px">
@@ -181,9 +91,8 @@ function showDetail(id){
     </div>
     <div class="section-title">Customer Profile</div><div class="profile-grid">${profile||'<div class="muted">No profile fields returned.</div>'}</div>
     <div class="section-title">Top Churn Drivers (SHAP)</div>${shapHtml||'<div class="muted">SHAP values not available.</div>'}
-    <div class="section-title">Recommended Retention Strategies <span class="applied-meta" id="applied-meta"></span></div>
+    <div class="section-title">Recommended Retention Strategies</div>
     ${recs.length?recsHtml:'<div class="muted">No retention strategies available for this customer yet.</div>'}`;
-  wireApplyButtons();
   showModal('detail-modal');
 }
 
@@ -191,15 +100,6 @@ async function initCustomers(){
   state = await requireAnalytics();
   if (!state) return;
   data = state.payload; customers = data.customers || [];
-  // Load the server-side audit trail and mirror it into a quick-lookup map.
-  appliedStrategies = await fetchAppliedStrategies().then(res => {
-    const map = {};
-    (res.records || []).forEach(r => { map[`${r.customer_id}::${r.strategy_key}`] = { appliedAt: r.applied_at, action: r.action }; });
-    return map;
-  }).catch(error => {
-    console.warn('Could not load applied strategies from backend:', error);
-    return {};
-  });
   basePage('customers',`
     <div class="page-head"><div><span class="eyebrow">Customer intelligence</span><h1>Customers</h1><p>Search, filter and inspect individual customer churn predictions.</p></div><button class="btn btn-secondary" onclick="go('actions.html')">View retention actions</button></div>
     <div class="customer-summary" id="customer-summary"></div>

@@ -170,7 +170,15 @@ function renderHighRiskCustomers(){
   const list=customers.slice().sort((a,b)=>(b.churn_probability||0)-(a.churn_probability||0)).slice(0,5);
   const el=document.getElementById('high-risk-list');
   el.innerHTML=list.length?list.map(c=>`<tr><td class="mono">${escapeHtml(c.customer_id)}</td><td><b>${((c.churn_probability||0)*100).toFixed(0)}%</b></td><td><span class="risk-badge ${escapeHtml(c.risk_level||'Medium')}">${escapeHtml(c.risk_level||'Medium')}</span></td><td><button class="text-action" data-id="${escapeHtml(c.customer_id)}">View</button></td></tr>`).join(''):'<tr><td colspan="4" class="empty">No customers returned by this analysis.</td></tr>';
-  el.querySelectorAll('[data-id]').forEach(button=>button.onclick=async()=>{await saveCustomerFocus(button.dataset.id);go('customers.html');});
+  el.querySelectorAll('[data-id]').forEach(button=>button.onclick=async()=>{
+    try {
+      await saveCustomerFocus(button.dataset.id);
+      go('customers.html');
+    } catch (error) {
+      console.error('Could not save customer focus:', error);
+      toast('Unable to open customer details.', 'error');
+    }
+  });
 }
 
 function showSegmentList(label) {
@@ -232,9 +240,8 @@ async function initDashboard() {
       <section class="card wide-card"><div class="card-title">What drives churn the most?<span class="card-note">each factor's influence on the model's prediction</span></div><div class="bar-list" id="drivers"></div></section>
     </div>
     <section class="card high-risk-card"><div class="card-title">Customers to review now <button class="text-action" onclick="go('customers.html')">View all customers</button></div><div class="table-wrap"><table class="insight-table"><thead><tr><th>Customer</th><th>Churn probability</th><th>Risk</th><th></th></tr></thead><tbody id="high-risk-list"></tbody></table></div></section>
-    <div class="card"><div class="card-title">Quick navigation</div><div class="grid-3">
+    <div class="card"><div class="card-title">Quick navigation</div><div class="grid-2">
       <button class="btn btn-secondary" onclick="go('customers.html')">View Customers →</button>
-      <button class="btn btn-secondary" onclick="go('segments.html')">Explore Segments →</button>
       <button class="btn btn-secondary" onclick="go('actions.html')">See Retention Actions →</button>
     </div></div>
     <div class="modal-overlay" id="list-modal" onclick="if(event.target===this)hideModal('list-modal')">

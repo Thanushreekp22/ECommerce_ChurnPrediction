@@ -104,6 +104,7 @@ async function saveAnalytics(payload, trainedOnUpload = false, trainingResult = 
       savedAt: Date.now()
     };
     const request = store.put(value, 'current');
+    store.delete('focus');
     request.onerror = () => {
       console.error('IndexedDB PUT failed:', request.error);
       reject(request.error || new Error('Could not save analytics data.'));
@@ -198,9 +199,14 @@ async function saveCustomerFocus(customerId) {
     const store = transaction.objectStore(STORE_NAME);
     const request = store.put({ customerId, savedAt: Date.now() }, 'focus');
 
-    request.onsuccess = () => resolve(true);
-    request.onerror = () => reject(request.error || new Error('Could not save customer focus.'));
-    transaction.oncomplete = () => db.close();
+    request.onerror = () => {
+      db.close();
+      reject(request.error || new Error('Could not save customer focus.'));
+    };
+    transaction.oncomplete = () => {
+      db.close();
+      resolve(true);
+    };
     transaction.onerror = () => {
       db.close();
       reject(transaction.error || new Error('Could not save customer focus.'));

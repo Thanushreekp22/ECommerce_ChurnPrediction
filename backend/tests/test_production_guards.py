@@ -53,6 +53,29 @@ def test_model_switch_is_disabled_without_admin_key():
     assert response.status_code == 403
 
 
+def test_health_marks_missing_model_metadata_as_degraded(monkeypatch):
+    monkeypatch.setattr("backend.main.get_metadata", lambda: {})
+
+    response = client.get("/health")
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "degraded"
+    assert response.json()["active_model"] == "none"
+
+
+def test_health_reports_model_load_errors_as_degraded(monkeypatch):
+    def fail_to_load_metadata():
+        raise RuntimeError("Model metadata unavailable.")
+
+    monkeypatch.setattr("backend.main.get_metadata", fail_to_load_metadata)
+
+    response = client.get("/health")
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "degraded"
+    assert response.json()["note"] == "Model metadata unavailable."
+
+
 def test_upload_limit_is_enforced(monkeypatch):
     monkeypatch.setattr("backend.main.MAX_UPLOAD_BYTES", 1)
 

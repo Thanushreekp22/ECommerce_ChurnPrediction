@@ -21,24 +21,24 @@ function num(v){ if (v == null) return null; const n = typeof v === 'number' ? v
 function baseOf(driven){ const s = String(driven || ''); const i = s.indexOf('_'); return (i > 0 ? s.slice(0, i) : s).toLowerCase(); }
 
 const STRATEGY_LIBRARY = {
-  complain:              { icon:'🛠️', title:'Complaint resolution fast-track',    desc:'Assign a dedicated support agent, respond within 24 hours and pair the fix with a goodwill credit on the next order.' },
-  tenure:                { icon:'🎓', title:'Early-tenure onboarding programme',  desc:'Guide young accounts with onboarding check-ins, milestone rewards and proactive success calls in their first months.' },
-  satisfactionscore:     { icon:'⭐', title:'Service-recovery & satisfaction lift', desc:'Survey dissatisfied customers within 48 hours and offer a tailored make-good on their next order.' },
-  dayssincelastorder:    { icon:'⏰', title:'Win-back reactivation sequence',      desc:'Re-engage inactive buyers with personalised product picks and a time-limited comeback offer.' },
-  recency:               { icon:'⏰', title:'Win-back reactivation sequence',      desc:'Re-engage inactive buyers with personalised product picks and a time-limited comeback offer.' },
-  tenure_days:           { icon:'🎓', title:'Early-tenure onboarding programme',  desc:'Guide recently-acquired accounts with onboarding check-ins and a second-purchase reward.' },
-  frequency:             { icon:'📦', title:'Purchase-frequency booster',         desc:'Use bundles or subscribe-and-save nudges to raise order cadence for single-order accounts.' },
-  total:                 { icon:'💎', title:'Purchase-value retention plan',      desc:'Protect spend-driven accounts with VIP check-ins and an exclusive retention perk.' },
-  monetary:              { icon:'💰', title:'High-value customer retention',      desc:'Shield your most valuable accounts with premium benefits, free shipping and loyalty perks.' },
-  average:               { icon:'🏆', title:'Premium VIP experience programme',   desc:'Offer curated, concierge-style benefits to at-risk premium-order customers.' },
-  cashbackamount:        { icon:'💰', title:'Rewards & cashback boost',           desc:'Highlight and top-up rewards so at-risk customers immediately feel more value from staying.' },
-  couponused:            { icon:'🎟️', title:'Personalised coupon bundles',        desc:'Send curated coupon packs aligned to each customer’s favourite category to spark the next purchase.' },
-  ordercount:            { icon:'📦', title:'Purchase-frequency booster',         desc:'Use bundles or subscribe-and-save nudges to raise order cadence for single-order accounts.' },
-  hourspendonapp:        { icon:'📱', title:'In-app engagement push',             desc:'Trigger curated in-app deals and content to lift session time and product discovery.' },
-  numberofdeviceregistered:{ icon:'🖥️', title:'Multi-device stickiness',         desc:'Offer a bonus for registering extra devices to deepen platform habit.' },
-  warehousetohome:       { icon:'🚚', title:'Delivery-experience fix',            desc:'Review logistics pain for far-distance customers; add proactive delivery updates and compensation.' },
-  monthlycharges:        { icon:'🧾', title:'Plan-value review',                  desc:'Review pricing fit and move at-risk accounts to better-value plans before cancellation.' },
-  general:               { icon:'🤝', title:'Proactive outreach programme',       desc:'A personal retention call or tailored offer for high-value at-risk customers without a specific trigger.' },
+  complain:              { title:'Complaint resolution fast-track',    desc:'Assign a dedicated support agent, respond within 24 hours and pair the fix with a goodwill credit on the next order.' },
+  tenure:                { title:'Early-tenure onboarding programme',  desc:'Guide young accounts with onboarding check-ins, milestone rewards and proactive success calls in their first months.' },
+  satisfactionscore:     { title:'Service-recovery & satisfaction lift', desc:'Survey dissatisfied customers within 48 hours and offer a tailored make-good on their next order.' },
+  dayssincelastorder:    { title:'Win-back reactivation sequence',      desc:'Re-engage inactive buyers with personalised product picks and a time-limited comeback offer.' },
+  recency:               { title:'Win-back reactivation sequence',      desc:'Re-engage inactive buyers with personalised product picks and a time-limited comeback offer.' },
+  tenure_days:           { title:'Early-tenure onboarding programme',  desc:'Guide recently-acquired accounts with onboarding check-ins and a second-purchase reward.' },
+  frequency:             { title:'Purchase-frequency booster',         desc:'Use bundles or subscribe-and-save nudges to raise order cadence for single-order accounts.' },
+  total:                 { title:'Purchase-value retention plan',      desc:'Protect spend-driven accounts with VIP check-ins and an exclusive retention perk.' },
+  monetary:              { title:'High-value customer retention',      desc:'Shield your most valuable accounts with premium benefits, free shipping and loyalty perks.' },
+  average:               { title:'Premium VIP experience programme',   desc:'Offer curated, concierge-style benefits to at-risk premium-order customers.' },
+  cashbackamount:        { title:'Rewards & cashback boost',           desc:'Highlight and top-up rewards so at-risk customers immediately feel more value from staying.' },
+  couponused:            { title:'Personalised coupon bundles',        desc:'Send curated coupon packs aligned to each customer’s favourite category to spark the next purchase.' },
+  ordercount:            { title:'Purchase-frequency booster',         desc:'Use bundles or subscribe-and-save nudges to raise order cadence for single-order accounts.' },
+  hourspendonapp:        { title:'In-app engagement push',             desc:'Trigger curated in-app deals and content to lift session time and product discovery.' },
+  numberofdeviceregistered:{ title:'Multi-device stickiness',         desc:'Offer a bonus for registering extra devices to deepen platform habit.' },
+  warehousetohome:       { title:'Delivery-experience fix',            desc:'Review logistics pain for far-distance customers; add proactive delivery updates and compensation.' },
+  monthlycharges:        { title:'Plan-value review',                  desc:'Review pricing fit and move at-risk accounts to better-value plans before cancellation.' },
+  general:               { title:'Proactive outreach programme',       desc:'A personal retention call or tailored offer for high-value at-risk customers without a specific trigger.' },
 };
 
 /* Cohort rules scanned across at-risk customers so strategies adapt to the data. */
@@ -66,7 +66,6 @@ function ensureStrategy(cat, base){
     const lib = STRATEGY_LIBRARY[base] || {};
     cat[base] = {
       key: base,
-      icon: lib.icon || '🎯',
       title: lib.title || ('Targeted retention play: ' + base.replace(/_/g,' ')),
       desc: lib.desc || '',
       priority: 'Low',
@@ -128,7 +127,7 @@ function buildStrategies(payload){
       const affected = e.customers.size;
       const avgProb = e.probs.length ? e.probs.reduce((a,b)=>a+b,0)/e.probs.length : 0;
       return {
-        key:e.key, icon:e.icon, title:e.title, desc:e.desc || STRATEGY_LIBRARY[e.key]?.desc || '',
+        key:e.key, title:e.title, desc:e.desc || STRATEGY_LIBRARY[e.key]?.desc || '',
         priority:e.priority, affected, estSaved: Math.round(affected * SAVE_RATE),
         avgProbability: Math.round(avgProb*100), customerIds:[...e.customers], examples:e.examples
       };
@@ -149,56 +148,33 @@ function buildStrategies(payload){
 }
 
 /* ── Rendering ───────────────────────────────────────────────────────────── */
-let sortBy='impact', prioFilter='all', showAll=false, serverApplied={}, catalog={strategies:[],stats:{}};
-let customerById={};
-
-async function setStrategyForAll(s, applied){
-
-  await applyStrategyOnServer(s.key, s.customerIds, s.desc || s.title, applied);
-
-  s.customerIds.forEach(id => {
-
-    const k = id + '::' + s.key;
-
-    if (applied) serverApplied[k] = { appliedAt: new Date().toISOString(), action: s.title };
-
-    else delete serverApplied[k];
-
-  });
-
-}
-
-function appliedCountFor(s){ return s.customerIds.filter(id => serverApplied[id + '::' + s.key]).length; }
+let sortBy='impact', prioFilter='all', showAll=false, catalog={strategies:[],stats:{}};
 
 function strategyCardHtml(s){
-  const appliedN = appliedCountFor(s);
   return `<section class="card strat-card prio-${s.priority}" data-key="${escapeHtml(s.key)}">
     <div class="strat-head">
-      <span class="strat-icon" aria-hidden="true">${s.icon}</span>
       <div style="flex:1;min-width:0">
         <span class="prio-badge ${s.priority}">${s.priority} priority</span>
         <h3>${escapeHtml(s.title)}</h3>
       </div>
-      ${appliedN>0?`<span class="applied-chip">✓ ${appliedN}/${s.affected} applied</span>`:`<button class="apply-btn" data-apply-strategy="${escapeHtml(s.key)}" aria-label="Apply this strategy to all targeted customers">Apply to ${s.affected}</button>`}
     </div>
     <p class="strat-desc">${escapeHtml(s.desc)}</p>
     <div class="strat-stats">
-      <div><strong>${s.affected.toLocaleString()}</strong><span>customers targeted</span></div>
+      <div><strong>${s.affected.toLocaleString()}</strong><span>${s.affected===1?'customer':'customers'} targeted</span></div>
       <div><strong>≈${s.estSaved.toLocaleString()}</strong><span>est. could be saved*</span></div>
       <div><strong>${s.avgProbability}%</strong><span>avg churn chance</span></div>
     </div>
-    <button class="text-action" data-open-strategy="${escapeHtml(s.key)}">View affected customers →</button>
+    <button class="btn btn-secondary strategy-view-btn" data-open-strategy="${escapeHtml(s.key)}">View affected customers</button>
   </section>`;
 }
 
 function overviewHtml(stats){
-  const appliedCustomers = new Set(Object.keys(serverApplied).map(k => k.split('::')[0])).size;
   return `
   <div class="kpi-grid">
     <div class="kpi-card kpi-danger"><div class="kpi-label">At-risk customers</div><div class="kpi-value">${stats.totalAtRisk.toLocaleString()}</div><div class="kpi-sub">predicted to churn</div></div>
     <div class="kpi-card kpi-info"><div class="kpi-label">Actionable strategies</div><div class="kpi-value">${stats.count}</div><div class="kpi-sub">adapted to this dataset</div></div>
     <div class="kpi-card kpi-warn"><div class="kpi-label">Est. savable*</div><div class="kpi-value">≈${stats.estSavedTotal.toLocaleString()}</div><div class="kpi-sub">across all campaigns</div></div>
-    <div class="kpi-card kpi-good"><div class="kpi-label">Actions applied</div><div class="kpi-value">${appliedCustomers.toLocaleString()}</div><div class="kpi-sub">of ${stats.totalAtRisk.toLocaleString()} at-risk customers</div></div>
+    <div class="kpi-card kpi-good"><div class="kpi-label">At-risk customers covered</div><div class="kpi-value">${stats.covered.toLocaleString()}</div><div class="kpi-sub">of ${stats.totalAtRisk.toLocaleString()} at-risk ${stats.totalAtRisk===1?'customer':'customers'}</div></div>
   </div>`;
 }
 
@@ -214,7 +190,7 @@ function renderStrategies(){
   const list=visibleStrategies();
   const shown=showAll?list:list.slice(0,6);
   const el=document.getElementById('strategy-list');
-  if(!list.length){el.innerHTML='<div class="card empty" style="padding:30px;text-align:center">🎉 No at-risk customers in this analysis — nothing to action right now.</div>';return;}
+  if(!list.length){el.innerHTML='<div class="card empty" style="padding:30px;text-align:center">No at-risk customers were identified in this analysis.</div>';return;}
   el.innerHTML=shown.map(strategyCardHtml).join('')+
     (list.length>6?`<div style="text-align:center;margin-top:6px"><button class="btn btn-secondary" id="toggle-all-strategies">${showAll?'Show fewer':'Show all '+list.length+' strategies'}</button></div>`:'')+
     '<p class="est-note">* Savings assume a '+Math.round(SAVE_RATE*100)+'% campaign success rate on targeted customers; customers may appear in more than one strategy.</p>';
@@ -223,83 +199,26 @@ function renderStrategies(){
 
 function openStrategy(key){
   const s=catalog.strategies.find(x=>x.key===key);if(!s)return;
-  const appliedFor = id => !!serverApplied[id + '::' + s.key];
   const rows=s.examples.map(x=>{
-    const c=customerById[String(x.customer_id)]||{};
-    return `<tr><td class="mono">${escapeHtml(x.customer_id)}</td><td><b>${((x.prob||0)*100).toFixed(0)}%</b></td><td><span class="risk-badge ${escapeHtml(c.risk_level||x.risk||'Medium')}">${escapeHtml(c.risk_level||x.risk||'Medium')}</span></td><td>${appliedFor(String(x.customer_id)) ? '<span class="applied-chip">yes</span>' : '-'}</td></tr>`;
+    const risk=x.risk||'Medium';
+    return `<tr><td class="mono">${escapeHtml(x.customer_id)}</td><td><b>${((x.prob||0)*100).toFixed(0)}%</b></td><td><span class="risk-badge ${escapeHtml(risk)}">${escapeHtml(risk)}</span></td></tr>`;
   }).join('');
-  const more=s.customerIds.length>s.examples.length?`<p class="muted" style="margin-top:10px;font-size:12px">+ ${(s.customerIds.length-s.examples.length)} more customers in this group.</p>`:'';
-  const allApplied = s.customerIds.length > 0 && s.customerIds.every(appliedFor);
-  const appliedN = appliedCountFor(s);
+  const more=s.customerIds.length>s.examples.length?`<p class="muted strategy-more">Showing ${s.examples.length} of ${s.customerIds.length} affected customers.</p>`:'';
   document.getElementById('strategy-title').textContent=s.title;
   document.getElementById('strategy-body').innerHTML=`
-    <div class="muted" id="strategy-outbox-note" style="display:none;margin-bottom:10px;font-size:12px"></div>
-    <div class="banner" style="margin-bottom:16px"><div><strong>${s.icon} ${s.affected.toLocaleString()} customers targeted</strong><span> · est. ≈${s.estSaved.toLocaleString()} could be saved* · avg churn chance ${s.avgProbability}%</span></div></div>
-    <p style="margin-bottom:14px;color:var(--muted);line-height:1.6">${escapeHtml(s.desc)}</p>
-    <div class="table-wrap"><table class="insight-table"><thead><tr><th>Customer</th><th>Churn probability</th><th>Risk</th><th>Applied</th></tr></thead><tbody>${rows}</tbody></table></div>${more}
-    <div style="display:flex;gap:10px;margin-top:18px">
-      <button class="apply-btn ${allApplied?'applied':''}" id="strategy-apply-btn" data-k="${escapeHtml(s.key)}">${allApplied?'✓ Applied':'Mark strategy as applied'}</button>
-      <button class="btn btn-secondary" id="strategy-email-btn">&#9993; Email targeted customers</button>
-      <button class="btn btn-secondary" id="strategy-wa-btn">WhatsApp links</button>
-      <button class="btn btn-secondary" onclick="hideStrategy()">Close</button>
-    </div>
-    <p class="est-note">Applied means selected for follow-up; it does not send a message. Email requires SMTP and WhatsApp opens a pre-filled link. * Assumes a ${Math.round(SAVE_RATE*100)}% campaign success rate.</p>`;
-  document.getElementById('strategy-apply-btn').onclick=function(){
-    const nowApplied=!allApplied;
-    setStrategyForAll(s,nowApplied).then(()=>{
-            openStrategy(s.key);
-      renderStrategies();toast(nowApplied?"Strategy marked as applied ✓":"Strategy unmarked");
-    }).catch(e=>alert('Could not save: '+e.message));
-  };
-  document.getElementById('strategy-email-btn').onclick=async function(){
-    const btn=this; btn.disabled=true; const orig=btn.textContent; btn.textContent='Sending…';
-    const ids=s.customerIds.slice(0,15); let delivered=0, logged=0, unavailable=0, failed=0;
-    try{
-      for(const id of ids){
-        try{
-          const customer=customerById[String(id)]||{};
-          const res=await notifyStrategy(String(id), s.key, s.title||s.desc, 'email', customer.email, customer.phone);
-          const m=(res.messages||[])[0]||{};
-          if(m.status==='delivered'){ delivered++; }
-          else if(m.status==='demo_logged'){ logged++; }
-          else if(m.status==='unavailable'){ unavailable++; }
-          else { failed++; }
-        }catch(e){ failed++; }
-      }
-      const parts=[];
-      if(delivered)parts.push(delivered+' delivered');
-      if(logged)parts.push(logged+' saved in demo outbox');
-      if(unavailable)parts.push(unavailable+' missing email');
-      if(failed)parts.push(failed+' failed');
-      toast(parts.join(' · ')||'No email messages were sent', unavailable||failed?'warning':'success');
-      const note=document.getElementById('strategy-outbox-note');
-      if(note){note.style.display='';note.textContent=parts.join(' · ')||'No email messages were sent';}
-    } catch(e){ alert('Notification failed: '+e.message); }
-    btn.disabled=false; btn.textContent=orig;
-  };
-  document.getElementById('strategy-wa-btn').onclick=async function(){
-    const id=String(s.customerIds[0]||''); if(!id){ toast('No customer for WhatsApp link.','warning'); return; }
-    const customer=customerById[id]||{};
-    const res=await notifyStrategy(id, s.key, s.title||s.desc, 'whatsapp', customer.email, customer.phone);
-    if(res.wa_link){ toast('Opening WhatsApp for '+id+' …'); setTimeout(()=>window.open(res.wa_link,'_blank'),300); }
-    else { const m=(res.messages||[])[0]||{}; toast(m.error||'No phone number available for this customer.','warning'); }
-  };
-  // Show the outbox note (how many demo-emails are logged)
-  getNotificationOutbox().then(ob=>{
-    const note=document.getElementById('strategy-outbox-note');
-    if(note&&ob.messages&&ob.messages.length){ note.style.display=''; note.textContent=ob.messages.length+' outreach message(s) logged in demo mode.'; }
-  }).catch(()=>{});
+    <div class="banner strategy-summary"><div><strong>${s.affected.toLocaleString()} ${s.affected===1?'customer':'customers'} affected</strong><span> · estimated ≈${s.estSaved.toLocaleString()} could be retained · average churn chance ${s.avgProbability}%</span></div></div>
+    <p class="strategy-description">${escapeHtml(s.desc)}</p>
+    <div class="table-wrap"><table class="data-table strategy-customer-table"><thead><tr><th>Customer ID</th><th>Churn probability</th><th>Risk level</th></tr></thead><tbody>${rows}</tbody></table></div>${more}
+    <p class="est-note">Estimated savings assume a ${Math.round(SAVE_RATE*100)}% campaign success rate.</p>`;
   showModal('strategy-modal');
 }
 function hideStrategy(){hideModal('strategy-modal');}
 
 async function initActions(){
   const state=await requireAnalytics();if(!state)return;
-  await fetchAppliedStrategies().then(res=>{serverApplied={};(res.records||[]).forEach(r=>{serverApplied[r.customer_id+'::'+r.strategy_key]={appliedAt:r.applied_at,action:r.action};});}).catch(()=>{});
   catalog=buildStrategies(state.payload);
-  customerById={};(state.payload.customers||[]).forEach(c=>{customerById[String(c.customer_id)]=c;});
   basePage('actions',`
-    <div class="page-head"><div><h1>Retention Strategies</h1><p>Interventions adapted to this dataset's churn drivers — with the customers each one saves.</p></div></div>
+    <div class="page-head"><div><h1>Retention Strategies</h1><p>Recommendations adapted to this dataset's churn drivers, with the affected customer groups.</p></div></div>
     <div id="actions-overview"></div>
     <div class="strategy-toolbar">
       <span class="muted" style="font-size:12px">Priority:</span>
@@ -322,13 +241,6 @@ async function initActions(){
   document.getElementById('strategy-sort').onchange=e=>{sortBy=e.target.value;renderStrategies();};
   document.getElementById('strategy-list').addEventListener('click',e=>{
     const open=e.target.closest('[data-open-strategy]');if(open){openStrategy(open.dataset.openStrategy);return;}
-    const ap=e.target.closest('[data-apply-strategy]');if(!ap)return;
-    e.stopPropagation();
-    const s=catalog.strategies.find(x=>x.key===ap.dataset.applyStrategy);if(!s)return;const nowApplied=true;
-    setStrategyForAll(s,nowApplied).then(()=>{
-      
-      toast(nowApplied?'Strategy marked as applied ✓':'Strategy unmarked');renderStrategies();
-    }).catch(err=>alert('Could not save: '+err.message));
   });
   renderStrategies();
 }

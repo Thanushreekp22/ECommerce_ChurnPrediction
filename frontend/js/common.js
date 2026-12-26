@@ -32,7 +32,14 @@ async function requireAnalytics(){
   try{const state=await loadAnalytics();if(state)return state;renderNoAnalysis();return null;}
   catch(error){renderAppError(error.message);return null;}
 }
-function showModal(id){document.getElementById(id)?.classList.add('active');}
+function showModal(id){
+  const overlay=document.getElementById(id);
+  if(!overlay)return;
+  if(overlay.parentElement!==document.body)document.body.appendChild(overlay);
+  overlay.classList.add('active');
+  const modal=overlay.querySelector('.modal');
+  if(modal)modal.scrollTop=0;
+}
 function hideModal(id){document.getElementById(id)?.classList.remove('active');}
 function renderNoAnalysis(){document.body.innerHTML='<main class="standalone-state"><div class="state-icon">↗</div><h1>No analysis available</h1><p>Upload a customer dataset to begin exploring churn risk.</p><button class="btn btn-primary" onclick="go(\'upload.html\')">Upload dataset</button></main>';}
 function renderAppError(message){document.body.innerHTML='<main class="standalone-state"><div class="state-icon error">!</div><h1>Unable to load analytics</h1><p>'+escapeHtml(message||'The stored analysis could not be opened.')+'</p><button class="btn btn-secondary" onclick="location.reload()">Try again</button></main>';}
@@ -42,17 +49,15 @@ function buildNav(active){
   const icons={
     dashboard:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>',
     customers:'<svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/></svg>',
-    segments:'<svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><rect x="7" y="12" width="3" height="6" rx="1"/><rect x="12.5" y="8" width="3" height="10" rx="1"/><rect x="18" y="5" width="3" height="13" rx="1"/></svg>',
     actions:'<svg viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z"/></svg>',
-    models:'<svg viewBox="0 0 24 24"><path d="M12 2v20M2 12h20"/><circle cx="12" cy="12" r="7"/></svg>',
   };
-  el.innerHTML='<button class="nav-new" aria-label="Upload a new dataset" title="New dataset" onclick="startNewDataset()"><b>+</b><span>New dataset</span></button><div class="nav-links">'+navItem(active,'overview','index.html','Dashboard',icons.dashboard)+navItem(active,'customers','customers.html','Customers',icons.customers)+navItem(active,'segments','segments.html','Segments',icons.segments)+navItem(active,'actions','actions.html','Actions',icons.actions)+navItem(active,'model','model.html','Models',icons.models)+'</div><div class="nav-bottom-dot" title="System ready"></div>';
+  el.innerHTML='<button class="nav-new" aria-label="Upload a new dataset" title="New dataset" onclick="startNewDataset()"><b>+</b><span>New dataset</span></button><div class="nav-links">'+navItem(active,'overview','index.html','Dashboard',icons.dashboard)+navItem(active,'customers','customers.html','Customers',icons.customers)+navItem(active,'actions','actions.html','Actions',icons.actions)+'</div><div class="nav-bottom-dot" title="System ready"></div>';
 }
 function setupHeader(){
-  getHealth().then(data=>{const name=document.getElementById('model-name-badge'),auc=document.getElementById('auc-badge');if(name)name.textContent=data.active_model||'Model unavailable';if(auc)auc.textContent=data.auc_cv?'AUC '+data.auc_cv:'No score';}).catch(()=>{const name=document.getElementById('model-name-badge');if(name)name.textContent='API offline';});
+  getHealth().then(data=>{const name=document.getElementById('model-name-badge'),auc=document.getElementById('auc-badge'),available=data.status==='ok'&&data.active_model&&data.active_model!=='none';if(name)name.textContent=available?data.active_model:'Model unavailable';if(auc)auc.textContent=available&&data.auc_cv!=null?'AUC '+data.auc_cv:'No score';}).catch(()=>{const name=document.getElementById('model-name-badge'),auc=document.getElementById('auc-badge');if(name)name.textContent='API offline';if(auc)auc.textContent='No score';});
 }
 function basePage(active,content){
-  document.body.innerHTML='<div class="app"><header class="topbar"><a class="logo" href="index.html">Churn<span>IQ</span></a><div class="topbar-right"><div class="source-badge"><i></i><span>Analysis ready</span></div><div class="model-badge"><span id="model-name-badge">Loading model</span><span id="auc-badge">—</span></div><button class="btn btn-primary" onclick="go(\'upload.html\')">Upload dataset</button></div></header><div class="shell"><aside class="sidebar" id="sidebar"></aside><main class="main">'+content+'</main></div></div>';
+  document.body.innerHTML='<div class="app"><header class="topbar"><a class="logo" href="index.html">Churn<span>IQ</span></a><div class="topbar-right"><div class="model-badge"><span id="model-name-badge">Loading model</span><span id="auc-badge">—</span></div><button class="btn btn-primary" onclick="go(\'upload.html\')">Upload dataset</button></div></header><div class="shell"><aside class="sidebar" id="sidebar"></aside><main class="main">'+content+'</main></div></div>';
   buildNav(active);setupHeader();
 }
 

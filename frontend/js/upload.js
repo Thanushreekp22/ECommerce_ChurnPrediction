@@ -11,13 +11,8 @@ function setupDrop(){
 async function handleFile(file){
   const valid=['.csv','.xlsx','.xls'];
   if(!valid.some(x=>file.name.toLowerCase().endsWith(x))){alert('Please upload a CSV or Excel file.');return}
-  try {
-    await clearAnalytics();
-    await clearCustomerFocus();
-  } catch (error) {
-    console.warn('Could not clear the previous analytics state:', error);
-  }
   uploadedFile=file;
+  document.getElementById('confirm-btn').textContent='Review Dataset';
   document.getElementById('schema-page').style.display='block';
   document.getElementById('upload-section').style.display='none';
   document.getElementById('schema-subtitle').textContent=`"${file.name}" · ${(file.size/1024).toFixed(1)} KB · Ready to analyse`;
@@ -98,24 +93,17 @@ function renderSchemaAnalysis(result){
   }
 }
 async function saveAndGo(payload, trainedOnUpload = false, trainingResult = null) {
-  console.log('STEP 1: saveAndGo called');
-  console.log('Payload received:', payload);
-  console.log('Payload customers:', payload?.customers?.length);
   try {
-    console.log('STEP 2: saving analytics...');
     await saveAnalytics(payload, trainedOnUpload, trainingResult);
-    console.log('STEP 3: saveAnalytics completed');
     const saved = await loadAnalytics();
-    console.log('STEP 4: loaded after save:', saved);
-    console.log('Saved customers:', saved?.payload?.customers?.length);
     if (!saved || !saved.payload) {
       throw new Error('Analytics payload was not saved to browser storage.');
     }
-    console.log('STEP 5: redirecting to dashboard');
     window.location.href = 'index.html';
   } catch (e) {
     console.error('saveAndGo ERROR:', e);
     alert(`Could not open the dashboard.\n\n${e.message}\n\nPlease try again.`);
+    setConfirmBusy(null);
   }
 }
 function showTraining(on){
@@ -248,7 +236,7 @@ async function pollTrainingJob(jobId,label){
   }
   const payload=await getTrainingResult(jobId);
   showTraining(false);
-  saveAndGo(payload, payload.trained_on_upload || false, payload.training_result || null);
+  await saveAndGo(payload, payload.trained_on_upload || false, payload.training_result || null);
 }
 function initUpload(){
   basePage('upload',`
